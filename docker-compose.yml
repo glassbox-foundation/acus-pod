@@ -1,0 +1,68 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    environment:
+      POSTGRES_DB: acuspod
+      POSTGRES_USER: acus
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acus -d acuspod"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    build: ./dashboard
+    restart: unless-stopped
+    ports:
+      - "${DASHBOARD_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://acus:${DB_PASSWORD}@db/acuspod
+
+  bot:
+    build: ./bot
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://acus:${DB_PASSWORD}@db/acuspod
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      TELEGRAM_USER_ID: ${TELEGRAM_USER_ID}
+
+  collector:
+    build: ./collector
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://acus:${DB_PASSWORD}@db/acuspod
+      FITBIT_CLIENT_ID: ${FITBIT_CLIENT_ID:-}
+      FITBIT_CLIENT_SECRET: ${FITBIT_CLIENT_SECRET:-}
+      FITBIT_ACCESS_TOKEN: ${FITBIT_ACCESS_TOKEN:-}
+      FITBIT_REFRESH_TOKEN: ${FITBIT_REFRESH_TOKEN:-}
+
+  analyzer:
+    build: ./analyzer
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://acus:${DB_PASSWORD}@db/acuspod
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      TELEGRAM_USER_ID: ${TELEGRAM_USER_ID}
+      # Optional AI provider
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      AI_API_KEY: ${AI_API_KEY:-}
+
+volumes:
+  pgdata:
