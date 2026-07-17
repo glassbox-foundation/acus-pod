@@ -3,7 +3,7 @@
 ## Opis
 ACUS Pod
 
-## Pliki (auto-wygenerowane 2026-05-10)
+## Pliki (auto-wygenerowane 2026-07-12)
 
 ### Podkatalogi
 - `analyzer/`
